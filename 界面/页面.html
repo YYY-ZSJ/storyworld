@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小说世界引擎</title>
+<style>/*样式*/</style>
+</head>
+<body>
+<header><div class="top">
+  <div class="brand">
+    <svg viewBox="0 0 42 42" width="37" height="37" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="1.35">
+        <circle cx="21" cy="21" r="15.5"/><ellipse cx="21" cy="21" rx="20" ry="7" transform="rotate(-35 21 21)"/>
+        <path d="M21 1Q21 21 40 21Q21 21 21 41Q21 21 2 21Q21 21 21 1Z" fill="currentColor"/>
+      </g></svg>小说世界引擎
+  </div>
+  <span class="engine">RUST　/　离线运行　0.2</span>
+  <div class="ops">
+    <button id="new">新建</button><button id="open">导入</button>
+    <input id="file" type="file" hidden accept=".md,.world,.txt">
+    <button id="edit">编辑世界</button><button id="save">导出</button>
+  </div>
+</div></header>
+<main>
+  <section class="banner">
+    <svg id="sky" viewBox="0 0 700 186" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <radialGradient id="haze"><stop stop-color="#338786" stop-opacity=".5"/><stop offset="1" stop-color="#203e46" stop-opacity="0"/></radialGradient>
+        <linearGradient id="planet" x2=".85" y2=".7"><stop stop-color="#ffdf9b"/><stop offset=".6" stop-color="#e5aa65"/><stop offset="1" stop-color="#c07948"/></linearGradient>
+        <pattern id="star" width="179" height="108" patternUnits="userSpaceOnUse"><g fill="#f9e6bf"><circle cx="123" cy="71" r=".6"/><circle cx="41" cy="30" r="1"/><circle cx="96" cy="14" r=".5"/><circle cx="12" cy="93" r=".9"/><circle cx="168" cy="40" r=".5"/></g></pattern>
+      </defs>
+      <rect width="700" height="186" fill="url(#haze)"/><rect width="700" height="186" fill="url(#star)"/>
+      <g fill="none" stroke="#b9d7c6" stroke-width=".75" opacity=".52">
+        <circle cx="391" cy="117" r="93"/><circle cx="391" cy="117" r="104" stroke-dasharray="1 5"/><circle cx="391" cy="117" r="136" stroke-dasharray="3 7"/>
+        <ellipse cx="391" cy="117" rx="244" ry="63" transform="rotate(-17 391 117)"/>
+        <ellipse cx="391" cy="117" rx="213" ry="42" transform="rotate(21 391 117)"/>
+        <path d="M285 117H500M391 1V186M29 108l91-60 89 60 50-73 81 29 38-44"/>
+      </g>
+      <g fill="#ffdb9c"><circle cx="120" cy="48" r="2"/><circle cx="209" cy="108" r="2.4"/><circle cx="259" cy="35" r="3"/><circle cx="340" cy="64" r="2"/><path d="m391 11 2 11 10 2-10 2-2 11-2-11-10-2 10-2z"/><circle cx="550" cy="21" r="5"/></g>
+      <circle cx="391" cy="117" r="60" fill="url(#planet)"/>
+      <path fill="#215157" d="M50 186 165 157 220 140 263 145 320 122 354 130 388 111 462 139 534 119 647 150 700 120V186Z"/>
+      <path fill="#163940" d="m110 186 79-26 29 8 83-24 59 5 40-22 57 24 69-28 42 16 55-38 77 18v67Z"/>
+      <path fill="#102e35" d="m180 186 53-8 98-22 46 5 32-16 46 10 46-15 49 14 95-45 55 40v37Z"/>
+      <path d="m340 186 52-13-13-5 33-10-18-3 16-10-10 10 25 3-27 10 22 6-29 12Z" fill="#deb775" opacity=".87"/>
+    </svg>
+    <div class="book"><label for="book">当前作品　/　切换世界</label>
+    <select id="book"></select><div id="stats"></div></div>
+    <div class="experiment">
+      <div class="row title"><label for="branch">改变前因，重演后续</label><button id="auditStart">逐笔试删 ↗</button></div>
+      <div class="row"><select id="branch"></select><button id="test">试删</button><button id="restore">还原</button></div>
+    </div>
+  </section>
+  <div class="tools" id="panels" role="group" aria-label="工作区">
+    <button data-panel="events">事件推演</button>
+    <button data-panel="network">因果图</button>
+    <button data-panel="society">家族与社会</button>
+    <button data-panel="narrative">叙事视角</button>
+    <button data-panel="studio">写作台</button>
+  </div>
+  <div id="result" role="status"></div>
+  <p id="tips"></p>
+  <div id="cursor" class="card" hidden>
+    <div class="track">
+      <button id="begin">开场</button>
+      <button id="backOne" aria-label="回退一件事">←</button>
+      <input id="timeline" aria-label="故事时刻" type="range" min="-1" step="1">
+      <button id="forwardOne" aria-label="前进一件事">→</button>
+      <button id="finish">末尾</button>
+    </div>
+    <button id="cursorEvent"></button>
+  </div>
+  <section class="grid" id="events">
+    <nav>
+      <div class="row title"><h2>事件流</h2><span id="count"></span></div>
+      <input type="search" id="search" placeholder="查事件、人物、地点或物品" aria-label="搜索事件">
+      <div class="tabs" id="filters"><button data-mode="全部">全部</button><button data-mode="抉择">抉择</button><button data-mode="反应">自发</button><button data-mode="伏笔">伏笔</button></div>
+      <div id="list"></div>
+    </nav>
+    <article>
+      <div class="row title"><div id="tag"></div><div class="steps"><button id="prev" aria-label="上一件事">←</button><button id="next" aria-label="下一件事">→</button></div></div>
+      <div id="detail"></div>
+    </article>
+    <aside>
+      <div class="row title"><h2>世界状态</h2><span id="instant"></span></div>
+      <div class="row time"><button id="first">开场</button><input type="range" aria-label="回看事件后的状态" id="slider" min="-1" step="1"><button id="last">末尾</button></div>
+      <div class="tabs" id="views"><button data-view="人物">人物</button><button data-view="世界">世界</button><button data-view="社会">社会</button><button data-view="家族">家族</button><button data-view="伏笔">伏笔</button><button data-view="信息">信息</button></div>
+      <div id="state"></div>
+    </aside>
+  </section>
+  <section id="network" class="card" hidden>
+    <div class="row title wrap"><h2>因果图</h2>
+      <div class="row wrap">
+        <select id="graphDir" aria-label="追溯方向"><option value="both">前因与后果</option><option value="before">追溯前因</option><option value="after">看后续影响</option></select>
+        <select id="depth" aria-label="显示层数"><option value="1">一层</option><option value="2" selected>两层</option><option value="4">四层</option><option value="0">全部</option></select>
+        <button id="graphBack">上个焦点</button>
+      </div>
+    </div>
+    <p id="graphNote" class="note"></p>
+    <details id="ledger">
+      <summary id="ledgerTitle">伏笔清单</summary>
+      <p class="note">按本次完整推演列出。点击埋设或回收可查看原事件。直接引用表示后文读取了这件事或它改过的状态，实际影响可以试删核对。</p>
+      <div id="ledgerBody"></div>
+    </details>
+    <div id="graphScroll" tabindex="0" aria-label="可滚动的事件关系图"><div id="graphCanvas"></div></div>
+  </section>
+
+  <section id="society" hidden>
+    <div class="split">
+      <div class="card">
+        <div class="row title wrap"><h2>世界演变</h2><select id="metric" aria-label="演变指标"></select></div>
+        <div id="chart"></div>
+        <div id="routes"></div>
+        <div id="markets"></div>
+      </div>
+      <div class="card"><h2>人物与家谱</h2><div id="family"></div></div>
+    </div>
+  </section>
+
+  <section id="narrative" hidden>
+    <div class="card" id="readingBar">
+      <div class="row title wrap"><h2>叙事视角</h2>
+        <div class="row wrap">
+          <select id="lens" aria-label="叙事视角"></select>
+          <button id="readPrev">上一节</button><span id="readPos"></span><button id="readNext">下一节</button>
+        </div>
+      </div>
+      <input type="range" id="readRange" min="0" step="1" aria-label="读到哪里">
+    </div>
+    <div class="split readingBody">
+      <div id="pageText" class="card"></div>
+      <div id="readerKnows" class="card"></div>
+    </div>
+  </section>
+
+  <section id="studio" hidden>
+    <div class="split writer">
+      <div class="card">
+        <div class="row title wrap"><h2>写作资料</h2>
+          <div class="row wrap"><select id="briefView" aria-label="资料视角"></select>
+            <select id="briefSize" aria-label="资料长度"><option value="short">精简</option><option value="full">完整</option></select></div>
+        </div>
+        <p class="note" id="briefHint"></p>
+        <textarea id="brief" readonly aria-label="当前一幕可用的写作资料"></textarea>
+        <div class="row wrap">
+          <button id="copyBrief">复制给 AI</button>
+          <button id="saveBrief">导出资料</button>
+          <span id="copyStatus" class="note" role="status"></span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row title wrap"><h2>试写一幕</h2><div class="row wrap"><button id="twist" hidden>插入变故</button><button id="insertTemplate">填入示例</button></div></div>
+        <p class="note">粘贴含「世界」围栏的正文或纯指令。新幕会和全书一起重演，选中的事件及其之前的经历应当保持不变。</p>
+        <details id="lineHelp">
+          <summary>从当前世界选写指令</summary>
+          <div class="row wrap"><select id="lineType" aria-label="指令类别"></select><select id="lineTarget" aria-label="可用写法"></select></div>
+          <div class="row wrap"><input id="lineEdit" aria-label="编辑要插入的指令" spellcheck="false"><button id="insertLine">加入一行</button></div>
+          <p class="note">可修改条件、增减量或姓名。替换全部【占位内容】后加入最后一个世界代码块，实际效果由全书校验确认。</p>
+          <span id="lineStatus" role="status"></span>
+        </details>
+        <p id="branchHint" class="note"></p>
+        <textarea id="addition" aria-label="新一幕" placeholder="粘贴新一幕，或先填入示例。支持把新事件放在两章之间。" spellcheck="false"></textarea>
+        <div class="row wrap">
+          <label class="serial"><input type="checkbox" id="serial"> 连载，允许留伏笔</label>
+          <button id="review" class="accent">校验全书</button>
+          <button id="accept" disabled>另开试稿</button>
+          <button id="saveExtra">另存本幕</button>
+        </div>
+        <p id="verdict" role="status"></p>
+      </div>
+    </div>
+    <p class="note">写作台只在本机整理资料和验证指令，不会把稿件发给外部服务。请在关闭前导出需要保留的内容。</p>
+  </section>
+  <footer>本页离线运行。刷新前请导出已编辑的源文件，临时试删不会写入导出稿。</footer>
+</main>
+<dialog id="audit">
+  <div class="row title"><h2>逐笔试删</h2><span id="progress"></span><button id="auditClose">关闭</button></div>
+  <p>每次从当前稿单独移除一项。比较后续事件、时刻、选择、行动计划、叙述和终态。未见影响的情节仍可能有叙事价值。点一条结果可单独试演，并替换页面上的临时试删。</p>
+  <div id="groups" class="tabs"></div>
+  <div id="findings"></div>
+</dialog>
+<dialog id="editor">
+  <div class="row title"><h2>世界与规则</h2><button id="cancel">关闭</button></div>
+  <p>支持 .world 纯文本和 Markdown 的「世界」代码块。运行后请点「导出」保存修改。临时试删不会写入文件。</p>
+  <textarea id="source" wrap="off" aria-label="世界源文件" spellcheck="false"></textarea>
+  <div class="row"><span id="error" role="alert"></span><button id="draft">另存草稿</button><button id="apply">运行此稿</button></div>
+</dialog>
+<script type="module">/*程序*/</script>
+</body></html>

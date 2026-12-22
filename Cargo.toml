@@ -1,0 +1,16 @@
+[package]
+name = "storyworld"
+version = "0.2.0"
+edition = "2024"
+description = "Deterministic narrative simulation with causal history"
+
+[lib]
+name = "storyworld_core"
+crate-type = ["rlib", "cdylib"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = "s"
+strip = true
+panic = "abort"

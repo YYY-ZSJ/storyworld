@@ -1,0 +1,8 @@
+/target/
+/个人书稿/
+/发行/个人书稿.html
+.env
+.env.*
+*.epub
+.DS_Store
+Thumbs.db
