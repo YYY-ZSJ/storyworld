@@ -14,6 +14,7 @@ function clearReview(){
 }
 function updateAddition(){
   writingDrafts.set(current,$('addition').value)
+  updateDrafts()
   clearReview()
   $('saveExtra').disabled=!$('addition').value.trim()
   $('insertTemplate').disabled=Boolean($('addition').value)
@@ -85,7 +86,11 @@ $('copyBrief').onclick=async()=>{
 }
 $('saveBrief').onclick=()=>download($('brief').value,base.title+'·'+$('briefView').value+'写作资料','.md')
 $('addition').oninput=updateAddition
-$('saveExtra').onclick=()=>download($('addition').value,base.title+'·新一幕')
+$('saveExtra').onclick=()=>{
+  download($('addition').value,base.title+'·新一幕')
+  savedAdditions.set(current,$('addition').value)
+  updateDrafts()
+}
 $('serial').onchange=clearReview
 $('twist').onclick=()=>{
   $('addition').value=draftExample()
@@ -113,6 +118,9 @@ $('accept').onclick=()=>{
   if(!checkedChapter)return
   const candidate=checkedChapter
   originals.set(books.length,{index:current,run:base})
+  writingDrafts.delete(current)
+  changedBooks.add(books.length)
   addBook(candidate.source,null,' · 试稿 '+originals.size)
+  updateDrafts()
   choose(candidate.first)
 }

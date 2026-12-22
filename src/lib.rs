@@ -139,6 +139,25 @@ pub struct Delivery {
     pub text: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Relation {
+    Required,
+    Read,
+    Decision,
+    Overwrite,
+}
+
+impl Relation {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Required => "必要前因",
+            Self::Read => "状态来源",
+            Self::Decision => "决策依据",
+            Self::Overwrite => "状态覆盖",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Record {
     pub time: Tick,
@@ -153,8 +172,24 @@ pub struct Record {
     pub deliveries: Vec<Delivery>,
     pub passage: Option<Passage>,
     pub parents: BTreeSet<String>,
+    // 保留既有 parents 接口。普通状态读取不需要再存一份编号。
+    pub(crate) relations: BTreeMap<String, Relation>,
     pub reasons: Vec<String>,
     pub changes: Vec<Change>,
+}
+
+impl Record {
+    pub fn relation(&self, parent: &str) -> Relation {
+        self.relations
+            .get(parent)
+            .copied()
+            .unwrap_or(Relation::Read)
+    }
+
+    fn require(&mut self, id: &str) {
+        self.parents.insert(id.into());
+        self.relations.insert(id.into(), Relation::Required);
+    }
 }
 
 #[derive(Default, Debug, Clone)]

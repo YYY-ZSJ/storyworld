@@ -57,6 +57,24 @@ impl Audit {
             .into_iter()
             .filter(|k| base.get(*k) != run.state.get(*k))
             .collect();
+        // 被后文覆盖的值仍可能改变经过。只看两次演算中都发生的记录。
+        if let Some(now) = run.records.iter().find(|now| {
+            let old = &self.original.records[self.index[&now.id]];
+            old.changes != now.changes
+                || old.parents != now.parents
+                || old.relations != now.relations
+                || old.reasons != now.reasons
+        }) {
+            let end = if changed.is_empty() {
+                "终态一致".into()
+            } else {
+                format!("终态另有 {} 项不同", changed.len())
+            };
+            return Impact {
+                category: "过程改变",
+                detail: format!("{} · 中间状态或判断依据改变，{end}", now.id),
+            };
+        }
         if let Some(k) = changed.first() {
             let describe =
                 |v: Option<&Value>| v.map(ToString::to_string).unwrap_or_else(|| "无".into());
@@ -73,8 +91,15 @@ impl Audit {
                 detail,
             };
         }
-        let detail = if self.index.contains_key(id) {
-            "其他事件、时刻、选择和终态一致"
+        let detail = if let Some(&i) = self.index.get(id) {
+            let r = &self.original.records[i];
+            if r.passage.is_some() {
+                "被删记录含叙述，其他已比较项一致"
+            } else if r.changes.is_empty() && r.deliveries.is_empty() {
+                "本笔未写入状态，可能是前提核对或独立事实"
+            } else {
+                "其他事件、时刻、选择和终态一致"
+            }
         } else {
             "原稿未触发此项"
         };

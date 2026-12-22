@@ -82,7 +82,7 @@ pub extern "C" fn brief() -> usize {
         let view = field(&mut input)?;
         let read_to = optional_number(field(&mut input)?)?;
         let book = Book::parse(input)?;
-        let run = book.run(&Options { omit, until: None });
+        let run = book.run_serial(&Options { omit, until: None });
         let at = if view == "读者" {
             None
         } else {

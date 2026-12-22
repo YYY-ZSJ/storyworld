@@ -124,11 +124,16 @@ impl<'a> Engine<'a> {
                 }
                 return Err(why);
             }
-            if let Some(agenda) = &event.agenda {
+            let common = tx.record.parents.clone();
+            let chosen = if let Some(agenda) = &event.agenda {
                 agenda.decide(self, event, &mut tx)?
             } else {
                 self.choose(event, &mut tx)?
+            };
+            for id in tx.record.parents.difference(&common) {
+                tx.record.relations.insert(id.clone(), Relation::Decision);
             }
+            chosen
         } else {
             &event.body
         };

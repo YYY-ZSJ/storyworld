@@ -21,7 +21,7 @@ function auditWorker() {
 function audit() {
   const dialog=$('audit'), results=$('findings')
   const source=books[current], ids=[...base.plan.keys()]
-  const groups=['发生冲突','后续改变','仅终态改变','未见影响']
+  const groups=['发生冲突','后续改变','过程改变','仅终态改变','未见影响']
   const rows=groups.map(()=>[])
   let index=0, category=0, worker, frame
   const buttons=groups.map((label,i)=>btn(label,()=>{category=i;list()}))

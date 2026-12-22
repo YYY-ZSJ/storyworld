@@ -1,4 +1,5 @@
 const graphHistory=[]
+const edgeStyles=new Map([['必要前因',''],['状态来源','6 3'],['决策依据','7 3 2 3'],['状态覆盖','2 4']])
 const NS='http://www.w3.org/2000/svg'
 function svgNode(tag,attrs={},text) {
   const node=document.createElementNS(NS,tag)
@@ -101,13 +102,17 @@ function drawGraph(){
       const direct=root===r||id===root.id
       const path=svgNode('path',{d:'M'+sx+' '+sy+' C'+(sx+bend)+' '+sy+' '+(tx-bend)+' '+ty+' '+tx+' '+ty,
         fill:'none',stroke:direct?'#276c61':'#9fb8ac','stroke-width':direct?2:1.3,'marker-end':'url(#edgeArrow)'})
+      const kind=target.r.evidence.get(r.id)
+      const pattern=edgeStyles.get(kind)
+      if(pattern)path.setAttribute('stroke-dasharray',pattern)
+      path.append(svgNode('title',{},r.id+' → '+id+' · '+kind))
       lines.append(path)
     }
   }
   const focus=points.get(root.id)
   scroll.scrollLeft=focus.x+width/2-scroll.clientWidth/2
   scroll.scrollTop=focus.y+height/2-scroll.clientHeight/2
-  $('graphNote').textContent=points.size+' 件事 · '+edges+' 条关联。箭头从因指向果。点击其他事件以它为中心，点击深色事件可读详情。'+(truncated?'当前只展开最近的 300 件事。':'')
+  $('graphNote').textContent=points.size+' 件事 · '+edges+' 条关联。实线为必要前因，虚线为状态来源，点划线为决策依据，点线为状态覆盖。'+(truncated?'当前只展开最近的 300 件事。':'')
 }
 $('graphDir').onchange=drawGraph
 $('depth').onchange=drawGraph

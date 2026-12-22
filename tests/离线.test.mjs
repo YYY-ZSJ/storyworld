@@ -9,13 +9,41 @@ import { familyTree } from '../界面/家谱.mjs'
 import { createWorld,stateAt } from '../界面/运行.mjs'
 
 const file=name=>fileURLToPath(new URL('../'+name,import.meta.url))
-const exe=file('发行/storyworld.exe')
+const exe=file('发行/'+(process.platform==='win32'?'storyworld.exe':'storyworld'))
 const wasm=fs.readFileSync(file('发行/storyworld_core.wasm'))
 const sim=createWorld(wasm)
 const tide=fs.readFileSync(file('示例/潮钟.md'),'utf8')
 const clock=sim(tide)
 const cli=(input,...args)=>spawnSync(exe,['-',...args],{encoding:'utf8',input})
-const native={skip:process.platform!=='win32'||!fs.existsSync(exe)}
+const native={skip:!fs.existsSync(exe)}
+
+test('连载读者的精简和完整资料共享阅读截止点，正式合卷仍拒绝空缺',native,()=>{
+  const story=sim.review(tide,'事件 33 下雪\n伏笔 空碗','入学',true).source
+  const full=sim.brief(story,[],'','读者',10)
+  const compact=sim.context(story,{view:'读者',readTo:10})
+  for(const output of [full,compact]){
+    assert.match(output,/收了上游的钱/)
+    assert.doesNotMatch(output,/铜燕子|空碗/)
+  }
+  const report=cli(story,'--brief','读者','--read-to','10')
+  assert.equal(report.status,0,report.stderr)
+  assert.equal(report.stdout,full)
+  assert.equal(cli(story,'--check','--serial').status,0)
+  assert.notEqual(cli(story,'--check').status,0)
+})
+
+test('能区分需要、读状态、覆盖值与人物选择，逐笔审查会报告中途变化',()=>{
+  const src='世界 试读\n人物 甲\n状态 天气 晴\n事件 1 下雨\n设置 天气 雨\n事件 2 阴天\n设置 天气 阴\n事件 3 出门\n需要 下雨\n当 状态 天气 阴\n抉择 4 去向 甲\n方案 等待\n当 状态 天气 晴\n方案 出发'
+  const r=sim(src)
+  assert.deepEqual(r.issues,[])
+  assert.equal(r.byId.get('出门').evidence.get('下雨'),'必要前因')
+  assert.equal(r.byId.get('出门').evidence.get('阴天'),'状态来源')
+  assert.equal(r.byId.get('阴天').evidence.get('下雨'),'状态覆盖')
+  assert.equal(r.byId.get('去向').evidence.get('阴天'),'决策依据')
+  sim.startAudit(src.split('事件 3')[0])
+  assert.equal(sim.auditOne('下雨')[0],'过程改变')
+  sim.endAudit()
+})
 
 test('五部独立作品都可按标出的前因试删，读者顺序、线索和原稿互不污染',()=>{
   for(const name of ['潮钟.md','雾港.md','渡口.world','远星站.world','停战.md']){

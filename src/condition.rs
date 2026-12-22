@@ -11,7 +11,7 @@ impl Pending {
                 if self.record.time < due {
                     return Err(format!("需等到 {due}，前因 {id}"));
                 }
-                self.record.parents.insert(id.clone());
+                self.record.require(id);
                 if *dt == 0 {
                     format!("需要 {id}")
                 } else {
@@ -20,7 +20,7 @@ impl Pending {
             }
             Choice(id, option) => {
                 let source = engine.past(id)?;
-                self.record.parents.insert(id.clone());
+                self.record.require(id);
                 let actual = source.choice.as_deref().unwrap_or("未决定");
                 if actual != option {
                     return Err(format!("{id} 选了「{actual}」，当前需要「{option}」"));

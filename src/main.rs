@@ -167,7 +167,11 @@ fn run(out: &mut impl Write) -> Result<(), Box<dyn std::error::Error>> {
         }
         return Ok(());
     }
-    let result = book.run(&opt);
+    let result = if brief.is_some() {
+        book.run_serial(&opt)
+    } else {
+        book.run(&opt)
+    };
     if ledger {
         return show_threads(out, &result);
     }
@@ -233,7 +237,11 @@ fn run(out: &mut impl Write) -> Result<(), Box<dyn std::error::Error>> {
             writeln!(
                 out,
                 "  ← {}",
-                r.parents.iter().cloned().collect::<Vec<_>>().join("、")
+                r.parents
+                    .iter()
+                    .map(|p| format!("{}·{p}", r.relation(p).label()))
+                    .collect::<Vec<_>>()
+                    .join("、")
             )?
         }
         if log || r.choice.is_some() {

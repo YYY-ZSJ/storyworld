@@ -53,13 +53,14 @@ function decodeRun(text) {
       case '记录': {
         const parents = g ? g.split(' ') : []
         last = { id: a, time: b, kind: c, title: d || a, actor: e, choice: f,
-          parents, children: [], reasons: [], changes: [], route: [], deliveries: [], index: run.events.length }
+          parents, evidence:new Map(), children: [], reasons: [], changes: [], route: [], deliveries: [], index: run.events.length }
         run.byId.set(a, last)
         run.events.push(last)
         for (const p of parents) run.byId.get(p).children.push(a)
         run.links += parents.length
         break
       }
+      case '关联': last.evidence.set(a,b); break
       case '现场': last.people = a; last.places = b; break
       case '打算': last.route = a.split(' '); break
       case '在途': last.deliveries.push({id:a,time:b,title:c}); break
@@ -94,4 +95,49 @@ export function stateAt(run, index = run.events.length - 1) {
 export function changedKeys(a,b) {
   const keys = new Set([...a.keys(), ...b.keys()])
   return [...keys].filter(k=>a.get(k)!==b.get(k))
+}
+
+export const pendingThread = issue => issue.startsWith('伏笔 ') && issue.includes(' 未回收，埋于 ')
+
+function changedFields(old,event){
+  const fields=[]
+  if(event.time!==old.time)fields.push('时刻 '+old.time+' → '+event.time)
+  if(event.choice!==old.choice)fields.push('选择 '+(old.choice||'无')+' → '+(event.choice||'无'))
+  for(const [key,label] of Object.entries({
+    title:'事件说明',actor:'决策人',people:'参与者',places:'地点',kind:'类型',route:'计划',passage:'读者线索',
+    deliveries:'在途事项',reasons:'判断依据',parents:'前因'
+  }))if(JSON.stringify(old[key])!==JSON.stringify(event[key]))fields.push(label)
+  if(!fields.includes('前因') && event.parents.some(id=>event.evidence.get(id)!==old.evidence.get(id)))fields.push('关联类型')
+  const changes=r=>new Map(r.changes.map(c=>[c.key,c.before+' → '+c.after]))
+  const a=changes(old), b=changes(event)
+  for(const key of changedKeys(a,b))
+    fields.push(key+'（原稿 '+(a.get(key)??'无写入')+'，改稿 '+(b.get(key)??'无写入')+'）')
+  return fields
+}
+
+// 校验失败时执行可能只到半途，不能把尚未跑到的记录列为删除。
+export function compareRuns(before,after,{serial=false}={}) {
+  const issues = r=>r.issues.filter(message=>!serial || !pendingThread(message))
+  const errors=[...issues(before).map(s=>'原稿 · '+s),...issues(after).map(s=>'改稿 · '+s)]
+  const report={baseline:before.title,title:after.title,serial,errors,events:[],states:[],pending:after.issues.filter(pendingThread)}
+  if(errors.length)return report
+  const shared=before.events.filter(e=>after.byId.has(e.id))
+  let index=0
+  for(const event of after.events){
+    const old=before.byId.get(event.id)
+    const fields=old?changedFields(old,event):['新增']
+    if(old && shared[index++].id!==event.id)fields.unshift('先后顺序')
+    if(fields.length)report.events.push({id:event.id,line:after.plan.get(event.id)?.line,fields})
+  }
+  for(const e of before.events)if(!after.byId.has(e.id))
+    report.events.push({id:e.id,originalLine:before.plan.get(e.id)?.line,fields:['不再发生']})
+  const a=stateAt(before), b=stateAt(after)
+  for(const key of changedKeys(a,b))
+    report.states.push({key,before:a.get(key)??null,after:b.get(key)??null})
+  return report
+}
+
+export function summaryOf(report) {
+  if(report.errors.length)return '校验未通过，已停止比较。'
+  return report.events.length+' 条执行记录改变，'+report.states.length+' 项终态不同。'
 }

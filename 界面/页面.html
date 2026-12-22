@@ -15,7 +15,7 @@
         <path d="M21 1Q21 21 40 21Q21 21 21 41Q21 21 2 21Q21 21 21 1Z" fill="currentColor"/>
       </g></svg>小说世界引擎
   </div>
-  <span class="engine">RUST　/　离线运行　0.2</span>
+  <span class="engine">RUST　/　离线运行　0.2.1</span>
   <div class="ops">
     <button id="new">新建</button><button id="open">导入</button>
     <input id="file" type="file" hidden accept=".md,.world,.txt">
@@ -59,6 +59,19 @@
     <button data-panel="studio">写作台</button>
   </div>
   <div id="result" role="status"></div>
+  <details id="regression">
+    <summary>剧情回归 · 对照旧稿</summary>
+    <div class="row wrap">
+      <label>旧稿 <select aria-label="对照旧稿" id="baseline"></select></label>
+      <button id="loadBase">从文件选择旧稿</button>
+      <input id="baseFile" hidden type="file" accept=".md,.world,.txt">
+      <label class="serial"><input type="checkbox" id="compareSerial">允许连载留伏笔</label>
+      <button id="saveReport">导出报告</button>
+    </div>
+    <p class="note">按事件编号比较当前演算，包括临时试删。普通正文、人物语气和未登记的含义请另行审读。</p>
+    <div id="regressionSummary" role="status"></div>
+    <div id="regressionDetail"></div>
+  </details>
   <p id="tips"></p>
   <div id="cursor" class="card" hidden>
     <div class="track">
@@ -171,7 +184,10 @@
     </div>
     <p class="note">写作台只在本机整理资料和验证指令，不会把稿件发给外部服务。请在关闭前导出需要保留的内容。</p>
   </section>
-  <footer>本页离线运行。刷新前请导出已编辑的源文件，临时试删不会写入导出稿。</footer>
+  <footer>本页离线运行。刷新前请导出已编辑的源文件，临时试删不会写入导出稿。
+    <label><input type="checkbox" id="recover"> 在此标签页暂存草稿以便刷新恢复</label>
+    <span id="draftStatus" role="status"></span>
+  </footer>
 </main>
 <dialog id="audit">
   <div class="row title"><h2>逐笔试删</h2><span id="progress"></span><button id="auditClose">关闭</button></div>

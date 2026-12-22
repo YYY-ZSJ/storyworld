@@ -22,6 +22,7 @@ impl Pending {
                 deliveries: vec![],
                 passage: None,
                 parents: BTreeSet::new(),
+                relations: BTreeMap::new(),
                 reasons: vec![],
                 changes: vec![],
             },
@@ -35,6 +36,9 @@ impl Pending {
         }
         if let Some(id) = engine.source.get(key) {
             self.record.parents.insert(id.clone());
+            if self.record.relation(id) == Relation::Overwrite {
+                self.record.relations.remove(id);
+            }
         }
         engine.run.state.get(key).cloned()
     }
@@ -77,7 +81,15 @@ impl Pending {
         if self.record.changes.iter().any(|c| c.key == k) {
             return Err(format!("同一事件重复写入 {k}，请拆开"));
         }
-        let old = self.read(e, &k);
+        // 单纯替换旧值只用于留下变更历史。递增、条件等已读过的值仍保留读取来源。
+        if let Some(id) = e.source.get(&k)
+            && self.record.parents.insert(id.clone())
+        {
+            self.record
+                .relations
+                .insert(id.clone(), Relation::Overwrite);
+        }
+        let old = e.run.state.get(&k).cloned();
         if old.as_ref() == Some(&v) {
             return Err(format!("{k} 已经是「{v}」"));
         }

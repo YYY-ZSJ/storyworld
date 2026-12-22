@@ -197,7 +197,8 @@ function showDetail() {
     more.append(el('summary','前一段正文'),el('p',text))
     box.append(more)
   }
-  neighbors('直接前因',r.parents)
+  for(const label of new Set(r.evidence.values()))
+    neighbors(label,r.parents.filter(id=>r.evidence.get(id)===label))
   if (r.reasons.length) {
     const list = el('ul')
     for (const text of r.reasons) list.append(el('li',text,text.startsWith('放弃')?'warm':''))
@@ -239,7 +240,7 @@ function showResult() {
   }
   const total=run.asleep.length
   if (run.issues.length) {
-    const pending=run.issues.every(x=>x.startsWith('伏笔 ') && x.includes(' 未回收，埋于 '))
+    const pending=run.issues.every(pendingThread)
     panel.append(el('strong',pending?'待回收 · 尚未合卷':'发现冲突'),run.issues.join('　'))
   }
   else panel.append(el('strong','✓　合卷通过'),'已满足本作的结局条件。')
@@ -259,14 +260,6 @@ function showResult() {
   panel.append(removed)
   const diffs=run.events.filter(r=>r.choice && r.choice!==original.byId.get(r.id)?.choice)
   for(const r of diffs) panel.append(btn(r.actor + '　' + (original.byId.get(r.id)?.choice || '未行动')+' → '+r.choice,()=>goEvent(r.id),'back'))
-  if (!run.issues.length && !original.issues.length) {
-    const old=stateAt(original)
-    const changed=changedKeys(old,state)
-    const more=el('details')
-    more.append(el('summary','合卷时有 '+changed.length+' 项状态不同，展开比较'))
-    for(const k of changed) more.append(el('div',k+'　'+(old.get(k)??'无')+' → '+(state.get(k)??'无')))
-    panel.append(more)
-  }
 }
 function removeEvent(id) {
   if (!id) return
@@ -276,6 +269,7 @@ function removeEvent(id) {
 function replay() {
   run=omit.size ? simulate(books[current],omit) : base
   showResult()
+  refreshRegression()
   renderLedger()
   $('branch').replaceChildren()
   for(const p of base.plan.values()) if(!omit.has(p.id))
@@ -301,6 +295,7 @@ function setBook(index, result) {
   base=result || simulate(books[index])
   passages=excerptIndex(books[index])
   $('book').value=String(index)
+  $('save').textContent=changedBooks.has(index)?'导出 *':'导出'
   const option=$('book').options[index]
   option.textContent=(base.title || '待修订的世界')+(option.dataset.suffix||'')
   document.title='小说世界引擎 · '+base.title

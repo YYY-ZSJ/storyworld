@@ -1,6 +1,7 @@
 /target/
 /个人书稿/
 /发行/个人书稿.html
+/发行/storyworld
 .env
 .env.*
 *.epub

@@ -20,9 +20,10 @@ export function build(additional = []) {
       read('界面/运行.mjs'), "const binary = '" + bytes.toString('base64') + "'",
       'const books = ' + JSON.stringify(books).replaceAll('<','\\u003c'),
       read('界面/面板.mjs'), read('界面/编辑.mjs'), read('界面/逐笔.mjs'),
+      read('界面/回归.mjs'), read('界面/草稿.mjs'),
       read('界面/工作区.mjs'),read('界面/因果图.mjs'),read('界面/家谱.mjs'),read('界面/演变.mjs'),read('界面/叙事.mjs'),read('界面/写作.mjs'),read('界面/选写.mjs'),
       "books.forEach((text,i)=>$('book').add(new Option(simulate(text).title,String(i))))",
-      'setBook(0)'
+      'setBook(0)', 'restoreDrafts()'
     ].join('\n'))
   const out = additional.length ? '发行/个人书稿.html' : '发行/小说世界引擎.html'
   fs.writeFileSync(file(out), html)

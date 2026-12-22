@@ -24,6 +24,7 @@ function editor(src, fresh, line=1) {
   isNew=fresh
   $('error').textContent=''
   $('source').value=src
+  savedSource=$('source').value
   $('editor').showModal()
   $('source').focus()
   const area=$('source')
@@ -49,8 +50,14 @@ $('file').onchange=async e=>{
 }
 $('save').onclick=()=>{
   download(books[current],base.title)
+  changedBooks.delete(current)
+  updateDrafts()
 }
-$('draft').onclick=()=>download($('source').value,'世界草稿')
+$('draft').onclick=()=>{
+  savedSource=$('source').value
+  download(savedSource,'世界草稿')
+  updateDrafts()
+}
 function download(source,title,ext=source.includes('```世界')?'.md':'.world'){
   const a=el('a')
   const url=URL.createObjectURL(new Blob([source],{type:'text/plain;charset=utf-8'}))
@@ -59,7 +66,9 @@ function download(source,title,ext=source.includes('```世界')?'.md':'.world'){
   a.click()
   setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
-$('cancel').onclick=()=>$('editor').close()
+$('cancel').onclick=()=>{
+  if(!unsavedEditor() || confirm('放弃未导出的编辑内容？'))$('editor').close()
+}
 $('apply').onclick=()=>{
   const text=$('source').value
   const result=simulate(text)
@@ -68,6 +77,14 @@ $('apply').onclick=()=>{
     return
   }
   $('editor').close()
-  if(isNew) addBook(text,result)
-  else {books[current]=text;setBook(current,result)}
+  if(isNew){
+    changedBooks.add(books.length)
+    addBook(text,result)
+  }else if(books[current]!==text){
+    priorVersions.set(current,{label:'本次编辑前',run:base})
+    changedBooks.add(current)
+    books[current]=text
+    setBook(current,result)
+  }
+  updateDrafts()
 }

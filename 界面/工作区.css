@@ -21,6 +21,17 @@
 .card h3{font-size:14px;margin:20px 0 8px;letter-spacing:.035em}
 .card select{padding:6px 10px;font-size:13px;background:#f8f9f4;max-width:100%}
 #graphNote{margin:10px 0 16px}
+#regression{margin:12px 0;color:var(--ink);font-size:14px}
+#regression>summary{color:var(--teal);font-weight:bold}
+#regression>.row{margin:12px 0}
+#regression label{max-width:100%}
+#baseline{max-width:min(50vw,380px)}
+#regressionDetail{max-height:42dvh;overflow:auto;overflow-wrap:anywhere}
+#regressionDetail button{display:block;text-align:left;margin:6px 0;white-space:normal;max-width:100%;overflow-wrap:anywhere}
+#regressionSummary{margin:8px 0;font-weight:bold}
+#regressionDetail p{margin:6px 0}
+footer label{display:block;margin-top:12px}
+#draftStatus{color:var(--ink)}
 #graphScroll{max-height:63dvh;min-height:240px;overflow:auto;border-radius:9px;border:1px solid #e4e8e2;background-color:#f6f8f3;background-image:radial-gradient(#d1ddd3 .8px,transparent .8px);background-size:16px 16px}
 #graphCanvas{position:relative}
 #graphCanvas svg{position:absolute;inset:0}

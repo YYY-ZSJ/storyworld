@@ -34,6 +34,9 @@ pub fn report(source: &str, options: &Options) -> String {
             r.choice.as_deref().unwrap_or(""),
             r.parents.iter().cloned().collect::<Vec<_>>().join(" ")
         );
+        for parent in &r.parents {
+            let _ = writeln!(out, "关联\t{parent}\t{}", r.relation(parent).label());
+        }
         let _ = writeln!(
             out,
             "现场\t{}\t{}",
